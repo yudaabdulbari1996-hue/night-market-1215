@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Market — Spot the Difference</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: radial-gradient(1200px 600px at 50% -10%, #2c4a7c 0%, #141d33 55%, #0b1020 100%);
+    color: #f3e9cf; font-family: Georgia, 'Times New Roman', serif;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 14px 10px 26px;
+  }
+  header { text-align: center; margin-bottom: 8px; }
+  h1 { margin: 0; font-size: 30px; letter-spacing: 1px; color: #ffd97a; text-shadow: 0 2px 14px rgba(255,180,60,.35); }
+  .sub { opacity: .85; font-size: 14px; margin-top: 2px; }
+  .hud {
+    display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: stretch;
+    margin: 8px 0 10px; width: min(1292px, 98vw);
+  }
+  .stat {
+    background: rgba(8,12,28,.72); border: 1px solid rgba(255,217,122,.35); border-radius: 10px;
+    padding: 6px 14px; min-width: 96px; text-align: center;
+  }
+  .stat .k { font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; opacity: .75; }
+  .stat .v { font-size: 21px; font-weight: bold; color: #fff3cf; line-height: 1.15; }
+  .btns { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; justify-content: center; }
+  button {
+    font-family: inherit; font-size: 14px; cursor: pointer; color: #ffe9a8;
+    background: rgba(20,28,52,.9); border: 1px solid rgba(255,217,122,.5); border-radius: 10px;
+    padding: 8px 14px; transition: transform .08s, background .15s;
+  }
+  button:hover { background: rgba(46,64,110,.95); }
+  button:active { transform: scale(.97); }
+  button:disabled { opacity: .45; cursor: default; }
+  .hint-cost { font-size: 12px; opacity: .8; }
+  #comboWrap { width: min(1292px, 98vw); height: 8px; margin: -4px 0 8px; }
+  #comboBar { height: 100%; width: 0%; background: linear-gradient(90deg,#ff9f43,#ffd94d); border-radius: 4px; transition: width .1s linear; }
+  .wrap { position: relative; width: min(1292px, 98vw); }
+  canvas {
+    width: 100%; height: auto; display: block; border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.5); background: #10182c; cursor: crosshair;
+    touch-action: none;
+  }
+  .message { min-height: 24px; text-align: center; font-size: 17px; margin: 10px 0 4px; color: #ffe9a8; }
+  .message.good { color: #7bed9f; }
+  .message.bad { color: #ff8787; }
+  .message.hint { color: #f7b731; }
+  .below { display: flex; gap: 14px; width: min(1292px, 98vw); margin-top: 8px; flex-wrap: wrap; }
+  .panel-card {
+    background: rgba(8,12,28,.72); border: 1px solid rgba(255,217,122,.3); border-radius: 12px;
+    padding: 10px 16px; flex: 1; min-width: 260px;
+  }
+  .panel-card h3 { margin: 0 0 6px; font-size: 15px; color: #ffd97a; letter-spacing: .5px; }
+  .panel-card p, .panel-card li { font-size: 14px; line-height: 1.45; }
+  #checklist { margin: 0; padding-left: 4px; list-style: none; max-height: 190px; overflow: auto; }
+  #checklist li { padding: 2px 0; border-bottom: 1px dotted rgba(255,217,122,.18); }
+  .chk-pts { color: #7bed9f; float: right; }
+  .keys kbd {
+    background: #222d4d; border: 1px solid #4a5d8f; border-bottom-width: 3px; border-radius: 5px;
+    padding: 0 6px; font-family: inherit; font-size: 13px;
+  }
+  #overlay {
+    position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(5,8,20,.78); border-radius: 12px; z-index: 5; padding: 18px;
+  }
+  .ov-card {
+    background: linear-gradient(180deg,#1d2a4d,#131e38); border: 1px solid rgba(255,217,122,.55);
+    border-radius: 16px; padding: 24px 30px; max-width: 640px; width: 100%; text-align: center;
+    box-shadow: 0 18px 60px rgba(0,0,0,.6);
+  }
+  .ov-card h2 { margin: 0 0 10px; color: #ffd97a; font-size: 26px; }
+  .ov-card p { line-height: 1.5; margin: 8px 0; }
+  .ov-btns { display: flex; gap: 10px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+  .ov-btns button { font-size: 16px; padding: 10px 20px; }
+  .bd { text-align: left; margin: 12px auto; max-width: 520px; max-height: 210px; overflow: auto; }
+  .bd-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px dotted rgba(255,217,122,.2); font-size: 14px; }
+  .bd-pts { color: #7bed9f; }
+  .bd-sum { font-size: 14px; opacity: .92; }
+  footer { margin-top: 12px; font-size: 12px; opacity: .65; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🌙 Night Market</h1>
+  <div class="sub">Spot the difference — three scenes, one quiet night, forty small wrongs.</div>
+</header>
+
+<div class="hud" id="hud">
+  <div class="stat"><div class="k">Scene</div><div class="v" id="sceneName">1 · Lantern Market</div></div>
+  <div class="stat"><div class="k">To go</div><div class="v" id="leftCount">12</div></div>
+  <div class="stat"><div class="k">Score</div><div class="v" id="score">0</div></div>
+  <div class="stat"><div class="k">Streak</div><div class="v" id="streak">—</div></div>
+  <div class="stat"><div class="k">Time</div><div class="v" id="timer">3:00</div></div>
+  <div class="btns">
+    <button id="hintBtn" type="button">💡 Hint (<span id="hintsLeft">3</span>) <span class="hint-cost">-15 pts</span></button>
+    <button id="pauseBtn" type="button">⏸ Pause</button>
+    <button id="lensBtn" type="button">🔍 Lens on</button>
+    <button id="soundBtn" type="button">🔊 Sound</button>
+    <button id="musicBtn" type="button">🎵 Music</button>
+    <button id="restartBtn" type="button">↺ Restart</button>
+  </div>
+</div>
+<div id="comboWrap"><div id="comboBar"></div></div>
+
+<div class="wrap">
+  <canvas id="game" width="1292" height="440" aria-label="Two spot-the-difference panels, Scene A and Scene B"></canvas>
+  <div id="overlay">
+    <div class="ov-card">
+      <h2 id="ovTitle">Night Market</h2>
+      <div id="ovBody"></div>
+      <div class="ov-btns">
+        <button id="ovBtn" type="button">Enter</button>
+        <button id="ovBtn2" type="button" style="display:none"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="message" id="message">Click a difference in either picture!</div>
+
+<div class="below">
+  <div class="panel-card">
+    <h3>✓ Found so far</h3>
+    <ul id="checklist"><li style="opacity:.7">Nothing yet — the market is still perfect (allegedly).</li></ul>
+  </div>
+  <div class="panel-card keys">
+    <h3>⌨ How to play</h3>
+    <p><b>Mouse:</b> click a difference in either panel. Hover for the lens.</p>
+    <p><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> steer lens · <kbd>Space</kbd> tap lens · <kbd>Tab</kbd> switch panel · <kbd>H</kbd> hint · <kbd>P</kbd> pause</p>
+    <p>Wrong clicks: −5s. Three in a row: a short timeout. Hints come in layers — zone (−15), closer (−30), ring (−60, uses one charge). Chain finds within 8s to grow your streak bonus.</p>
+  </div>
+</div>
+
+<footer>Night Market — an original spot-the-difference game. 3 scenes · 39 differences · offline, no network.</footer>
+
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
